@@ -19,6 +19,7 @@ import mindustry.graphics.*;
 import mindustry.logic.*;
 import mindustry.logic.LCanvas.*;
 import mindustry.logic.LStatements.*;
+import mindustry.ui.*;
 
 import java.lang.reflect.*;
 import java.util.*;
@@ -37,6 +38,11 @@ public class BoxSelect implements CanvasHook{
     private static final float AUTOSCROLL_SPEED = 15f;
     private static final float FILL_ALPHA = 0.15f;
     private static final float BORDER_ALPHA = 0.8f;
+    private static final float GLOW_ALPHA = 0.18f;
+    private static final float GLOW_WIDTH = 5f;
+    private static final float BORDER_WIDTH = 1.5f;
+    private static final float CORNER_LENGTH = 16f;
+    private static final float CORNER_WIDTH = 2.5f;
     private static final float COPY_PREVIEW_ALPHA = 0.5f;
     private static final float SCROLLBAR_SEG_ALPHA = 0.35f;
 
@@ -44,6 +50,8 @@ public class BoxSelect implements CanvasHook{
     private static final Mat tmpMat2 = new Mat();
     private static final Mat hookMat = new Mat();
     private static final Vec2 scrollbarTmp = new Vec2();
+    private static final Color glowColor = new Color();
+    private static final Color borderColor = new Color();
 
     private static final Field draggingField = LogicUtils.reflectField(LCanvas.class, "dragging");
     private static final Field selectingField = LogicUtils.reflectField(LCanvas.JumpButton.class, "selecting");
@@ -911,13 +919,48 @@ public class BoxSelect implements CanvasHook{
 
     private static void drawFillAndBorder(float x, float y, float w, float h){
         Color modeColor = getModeColor();
+
         Draw.color(modeColor, FILL_ALPHA);
         Fill.crect(x, y, w, h);
 
-        Draw.color(modeColor, BORDER_ALPHA);
-        Lines.stroke(Scl.scl(1.5f), modeColor);
+        glowColor.set(modeColor).a(GLOW_ALPHA);
+        Lines.stroke(Scl.scl(GLOW_WIDTH), glowColor);
         Lines.rect(x, y, w, h);
+
+        borderColor.set(modeColor).a(BORDER_ALPHA);
+        Lines.stroke(Scl.scl(BORDER_WIDTH), borderColor);
+        Lines.rect(x, y, w, h);
+
+        drawCornerBrackets(x, y, w, h, modeColor);
+        drawSelectionCount(x, y, h, modeColor);
         Draw.reset();
+    }
+
+    private static void drawCornerBrackets(float x, float y, float w, float h, Color color){
+        float len = Math.min(Scl.scl(CORNER_LENGTH), Math.min(w, h) * 0.45f);
+        if(len <= 0.5f) return;
+
+        Lines.stroke(Scl.scl(CORNER_WIDTH), color);
+
+        Lines.line(x, y, x + len, y);
+        Lines.line(x, y, x, y + len);
+
+        Lines.line(x + w - len, y, x + w, y);
+        Lines.line(x + w, y, x + w, y + len);
+
+        Lines.line(x, y + h - len, x, y + h);
+        Lines.line(x, y + h, x + len, y + h);
+
+        Lines.line(x + w - len, y + h, x + w, y + h);
+        Lines.line(x + w, y + h - len, x + w, y + h);
+    }
+
+    private static void drawSelectionCount(float x, float y, float h, Color color){
+        int count = selected.size();
+        if(count <= 0) return;
+
+        Fonts.outline.draw(Integer.toString(count), x + Scl.scl(4f), y + h - Scl.scl(4f),
+            color, Scl.scl(0.9f), false, Align.left);
     }
 
     public static void drawHighlights(){
@@ -1155,8 +1198,16 @@ public class BoxSelect implements CanvasHook{
 
     private static List<StatementElem> getSortedSelected(){
         List<StatementElem> sorted = new ArrayList<>(selected);
-        // 直接使用 StatementElem.index 排序（O(1) 字段读取），避免在排序比较器中调用 O(N) 的 children.indexOf
-        sorted.sort(Comparator.comparingInt(a -> a.index));
+        // Android 端 classes.dex 未包含 Comparator$-CC，改用原地插入排序
+        for(int i = 1; i < sorted.size(); i++){
+            StatementElem current = sorted.get(i);
+            int j = i - 1;
+            while(j >= 0 && sorted.get(j).index > current.index){
+                sorted.set(j + 1, sorted.get(j));
+                j--;
+            }
+            sorted.set(j + 1, current);
+        }
         return sorted;
     }
 
