@@ -1,0 +1,11 @@
+displayName: "Logic Assist"
+name: "logic-assist"
+author: "VT4JIGMQG"
+main: "logicassist.LogicAssistMod"
+description: "Logic editor enhancements: jump-line coloring, box select and batch editing, colored scrollbar navigation, JUMP navigation, label copy, and a responsive variable panel with ellipsis and click-to-copy. 逻辑编辑器增强：按目标为跳转线着色、框选与批量编辑、彩色滚动条导航、JUMP 快速定位、标签复制，以及支持省略显示和点击复制的自适应变量面板。"
+subtitle: "Logic editor power tools"
+version: "1.2.1"
+minGameVersion: "160"
+java: true
+hidden: true
+hideBrowser: false
